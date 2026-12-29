@@ -4,20 +4,7 @@ API-driven Content Management System built with **ExpressJS**, **Redis**, and **
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system design, Redis/Firebase responsibilities, authentication model, and directory structure.
 
-## Quick Start
 
-1. Copy environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Run the server:
-   ```bash
-   npm run dev
-   ```
 
 ## API Overview (`/api/v1`)
 
