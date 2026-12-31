@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMS — Multi-Website Headless BaaS API</title>
+  <meta
+    name="description"
+    content="API-driven multi-tenant, multi-website Content Management System built with ExpressJS, Redis O(1) versioned caching, and Firebase Firestore & Cloud Storage."
+  />
+  <meta name="theme-color" content="#f6f4ef" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='12' height='12' rx='2' fill='%23161614'/%3E%3Crect x='18' y='2' width='12' height='12' rx='2' fill='%23161614'/%3E%3Crect x='2' y='18' width='12' height='12' rx='2' fill='%23161614'/%3E%3Crect x='18' y='18' width='12' height='12' rx='2' fill='%23b8422a'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <!-- Site Header -->
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="CMS Home">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>CMS</span>
+        <span class="brand-sub">BaaS · v1</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#endpoints">Endpoints</a></li>
+          <li><a href="#caching">Caching</a></li>
+          <li><a href="#security">Multi-Tenancy</a></li>
+          <li><a href="#quickstart">Quick Start</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/api/v1/health" class="btn btn-secondary btn-sm" id="nav-health-link">Health JSON</a>
+        <a href="#quickstart" class="btn btn-primary btn-sm" id="nav-start-link">Get Started</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <ul>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#endpoints">Endpoints</a></li>
+      <li><a href="#caching">Caching</a></li>
+      <li><a href="#security">Multi-Tenancy</a></li>
+      <li><a href="#quickstart">Quick Start</a></li>
+    </ul>
+    <a href="#quickstart" class="btn btn-primary w-full">Start Building</a>
+  </div>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero" id="top">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <p class="hero-kicker">ExpressJS · Redis · Firebase Firestore &amp; Storage</p>
+            <h1 class="hero-title">
+              Publish once via API.<br />
+              Every site updates <em>live.</em>
+            </h1>
+          </div>
+
+          <div class="hero-aside">
+            <p class="hero-lead">
+              A multi-tenant, multi-website headless Backend-as-a-Service. Upload blogs, products,
+              research papers, and video through scoped <code>u*</code> routes and serve cached
+              updates from <code>f*</code> endpoints — without redeploying connected sites.
+            </p>
+            <div class="hero-cta">
+              <a href="#endpoints" class="btn btn-primary" id="hero-explore-btn">Explore API Routes</a>
+              <a href="#caching" class="btn btn-secondary" id="hero-cache-btn">Test O(1) Cache</a>
+            </div>
+            <div class="hero-meta-row">
+              <span>Prefix <strong>/api/v1</strong></span>
+              <span>Node <strong>&ge; 20.0.0</strong></span>
+              <span>Tenant ID <strong>16-char GUID</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editorial Photo + Live Request Switcher -->
+        <div class="hero-visual-grid">
+          <figure class="hero-photo-frame">
+            <img
+              src="/assets/hero-sculpture.jpg"
+              alt="Architectural still life representing layered CMS storage: linen manuscripts for structured content, charcoal aluminum blocks for Firestore collections, frosted glass for Redis caching, and terracotta accent."
+              width="1280"
+              height="720"
+            />
+            <figcaption class="hero-photo-caption">
+              <span><strong>Hybrid Persistence</strong> — Redis + Firestore + Cloud Storage</span>
+              <span>Zero repo commits per publish</span>
+            </figcaption>
+          </figure>
+
+          <div class="hero-terminal" aria-label="API request preview">
+            <div class="terminal-bar">
+              <div class="terminal-tabs" role="tablist" aria-label="Hero request examples">
+                <button
+                  type="button"
+                  class="terminal-tab active"
+                  role="tab"
+                  aria-selected="true"
+                  data-hero-tab="fetch"
+                  id="hero-tab-fetch"
+                >
+                  fBLOG
+                </button>
+                <button
+                  type="button"
+                  class="terminal-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-hero-tab="upload"
+                  id="hero-tab-upload"
+                >
+                  uRPAPR
+                </button>
+                <button
+                  type="button"
+                  class="terminal-tab"
+                  role="tab"
+                  aria-selected="false"
+                  data-hero-tab="envelope"
+                  id="hero-tab-envelope"
+                >
+                  Response
+                </button>
+              </div>
+              <button
+                type="button"
+                class="terminal-copy"
+                id="hero-copy-btn"
+                aria-label="Copy snippet to clipboard"
+              >
+                Copy
+              </button>
+            </div>
+            <div class="terminal-body">
+              <pre id="hero-code-output"></pre>
+            </div>
+            <div class="terminal-footer">
+              <span id="hero-code-meta">GET /api/v1/content/fBLOG · Read API key</span>
+              <span class="status-tag" id="hero-code-status">200 OK · cached</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grounded Specs Strip -->
+        <div class="spec-strip reveal">
+          <div class="spec-cell">
+            <div class="spec-value">5</div>
+            <div class="spec-label">Content Categories</div>
+            <div class="spec-desc">BLOG, PRODS, RPAPR, LVID, SVID</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-value">O(1)</div>
+            <div class="spec-label">Cache Invalidation</div>
+            <div class="spec-desc">Epoch INCR — zero KEYS/SCAN</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-value">62<sup>16</sup></div>
+            <div class="spec-label">Account GUID Space</div>
+            <div class="spec-desc">4.77 &times; 10<sup>28</sup> isolated tenants</div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-value">600/m</div>
+            <div class="spec-label">Fetch Rate Budget</div>
+            <div class="spec-desc">Redis-backed per API key / IP</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Architecture -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">01 · System Architecture</span>
+          <h2 class="section-title">Layered Express core over <em>purpose-built</em> stores</h2>
+          <p class="section-lead">
+            Admin clients authenticate with short-lived JWTs to manage accounts and websites.
+            Connected storefronts and apps consume published content via scoped, SHA-256 hashed API keys.
+          </p>
+        </div>
+
+        <div class="arch-diagram-card reveal">
+          <div class="arch-flow">
+            <!-- Clients Column -->
+            <div class="arch-col">
+              <span class="arch-col-label">Clients</span>
+              <div class="arch-node">
+                <div class="arch-node-head">
+                  <span class="arch-node-title">Admin Dashboard</span>
+                  <span class="arch-tag">JWT</span>
+                </div>
+                <p class="arch-node-desc">
+                  Register accounts, provision websites, inspect versions, and publish drafts.
+                </p>
+              </div>
+              <div class="arch-node">
+                <div class="arch-node-head">
+                  <span class="arch-node-title">Connected Websites</span>
+                  <span class="arch-tag">API Key</span>
+                </div>
+                <p class="arch-node-desc">
+                  Runtime or build-time consumers fetching live content bound to one website.
+                </p>
+              </div>
+            </div>
+
+            <!-- Connector 1 -->
+            <div class="arch-connector" aria-hidden="true">
+              <span>REST</span>
+              <div class="arch-connector-line"></div>
+            </div>
+
+            <!-- Express Core Column -->
+            <div class="arch-col">
+              <span class="arch-col-label">API Layer</span>
+              <div class="arch-node is-core">
+                <div class="arch-node-head">
+                  <span class="arch-node-title">ExpressJS API (/api/v1)</span>
+                  <span class="arch-tag">Helmet · CORS</span>
+                </div>
+                <p class="arch-node-desc">
+                  Dynamic route registration generated directly from canonical category definitions.
+                </p>
+                <ul class="arch-list">
+                  <li>X-Request-Id correlation &amp; error envelopes</li>
+                  <li>JWT + scoped API key auth middleware</li>
+                  <li>16-char Account GUID format validation</li>
+                  <li>Redis sliding/fixed-window rate limiter</li>
+                  <li>Multer MIME &amp; size guards + Zod schemas</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Connector 2 -->
+            <div class="arch-connector" aria-hidden="true">
+              <span>I/O</span>
+              <div class="arch-connector-line"></div>
+            </div>
+
+            <!-- Persistence Column -->
+            <div class="arch-col">
+              <span class="arch-col-label">Persistence</span>
+              <div class="arch-node is-redis">
+                <div class="arch-node-head">
+                  <span class="arch-node-title">Redis (ioredis)</span>
+                  <span class="arch-tag">Hot Path</span>
+                </div>
+                <ul class="arch-list">
+                  <li>Refresh tokens &amp; revoked JWT blocklist</li>
+                  <li>Versioned f* response cache (10 min TTL)</li>
+                  <li>Rate-limit counters &amp; API key cache</li>
+                </ul>
+              </div>
+              <div class="arch-node is-firebase">
+                <div class="arch-node-head">
+                  <span class="arch-node-title">Firebase Admin</span>
+                  <span class="arch-tag">Source of Truth</span>
+                </div>
+                <ul class="arch-list">
+                  <li>Firestore metadata &amp; version snapshots</li>
+                  <li>Cloud Storage for images, PDFs &amp; video</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="principles-grid reveal">
+          <article class="principle-item">
+            <span class="principle-num">01 / Decoupled Delivery</span>
+            <h3>Zero redeploys for content edits</h3>
+            <p>
+              Connected sites read directly from <code>f*</code> routes using their bound
+              <code>readKey</code>. Publishing a blog post, updating product stock, or attaching a
+              new PDF goes live immediately.
+            </p>
+          </article>
+          <article class="principle-item">
+            <span class="principle-num">02 / Safe Mutations</span>
+            <h3>Transactional version history</h3>
+            <p>
+              Every <code>PATCH</code> on versioned categories (<code>BLOG</code>,
+              <code>PRODS</code>, <code>RPAPR</code>) snapshots the prior state under
+              <code>versions/&lt;version&gt;</code> before committing updates.
+            </p>
+          </article>
+          <article class="principle-item">
+            <span class="principle-num">03 / Dedicated Pipelines</span>
+            <h3>Built for heavy documents &amp; video</h3>
+            <p>
+              Research papers (<code>uRPAPR</code>) run through <code>paper.service.js</code> to
+              enforce PDF attachments and normalize bibliographic authors, abstracts, and DOIs.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive API Explorer -->
+    <section class="section" id="endpoints">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">02 · Interactive API Explorer</span>
+          <h2 class="section-title">Unified <em>u*</em> upload &amp; <em>f*</em> fetch contracts</h2>
+          <p class="section-lead">
+            Every content category is wired dynamically from <code>src/constants/contentCategories.js</code>.
+            Select a category and operation below to inspect exact Zod fields, file limits, MIME rules,
+            and response envelopes.
+          </p>
+        </div>
+
+        <div class="explorer-controls reveal">
+          <div class="category-tabs" role="tablist" aria-label="Content categories">
+            <button type="button" class="category-tab active" role="tab" aria-selected="true" data-cat="BLOG" id="cat-tab-BLOG">
+              <span>BLOG</span>
+              <span class="category-tab-label">Blogs</span>
+            </button>
+            <button type="button" class="category-tab" role="tab" aria-selected="false" data-cat="PRODS" id="cat-tab-PRODS">
+              <span>PRODS</span>
+              <span class="category-tab-label">Products</span>
+            </button>
+            <button type="button" class="category-tab" role="tab" aria-selected="false" data-cat="RPAPR" id="cat-tab-RPAPR">
+              <span>RPAPR</span>
+              <span class="category-tab-label">Papers</span>
+            </button>
+            <button type="button" class="category-tab" role="tab" aria-selected="false" data-cat="LVID" id="cat-tab-LVID">
+              <span>LVID</span>
+              <span class="category-tab-label">Long Video</span>
+            </button>
+            <button type="button" class="category-tab" role="tab" aria-selected="false" data-cat="SVID" id="cat-tab-SVID">
+              <span>SVID</span>
+              <span class="category-tab-label">Short Video</span>
+            </button>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="API operation">
+            <button type="button" class="mode-btn active" data-mode="upload" id="mode-btn-upload">POST u*</button>
+            <button type="button" class="mode-btn" data-mode="fetch" id="mode-btn-fetch">GET f*</button>
+            <button type="button" class="mode-btn" data-mode="patch" id="mode-btn-patch">PATCH</button>
+            <button type="button" class="mode-btn" data-mode="delete" id="mode-btn-delete">DELETE</button>
+          </div>
+        </div>
+
+        <div class="explorer-panel reveal">
+          <div class="explorer-meta-card">
+            <div class="endpoint-route-row">
+              <span class="method-badge method-post" id="exp-method">POST</span>
+              <span class="endpoint-path" id="exp-path">/api/v1/content/uBLOG</span>
+            </div>
+            <p class="explorer-desc" id="exp-desc"></p>
+
+            <div id="exp-pipeline-note" class="pipeline-note" hidden></div>
+
+            <div class="spec-kv-grid">
+              <div class="spec-kv">
+                <span>Collection</span>
+                <strong id="exp-collection">blogs</strong>
+              </div>
+              <div class="spec-kv">
+                <span>Max File Size</span>
+                <strong id="exp-max-size">10 MB</strong>
+              </div>
+              <div class="spec-kv">
+                <span>Versioned</span>
+                <strong id="exp-versioned">Yes (Firestore subcollection)</strong>
+              </div>
+              <div class="spec-kv">
+                <span>Rate Limit</span>
+                <strong id="exp-ratelimit">60 req / min</strong>
+              </div>
+              <div class="spec-kv span-full">
+                <span>Allowed MIME Types</span>
+                <strong id="exp-mimes">image/jpeg, image/png, image/webp, text/markdown</strong>
+              </div>
+            </div>
+
+            <div class="schema-table-wrap">
+              <table class="schema-table" aria-label="Request schema fields">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    <th>Type</th>
+                    <th>Constraint</th>
+                  </tr>
+                </thead>
+                <tbody id="exp-schema-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="explorer-code-stack">
+            <div class="code-card">
+              <div class="code-card-head">
+                <span id="exp-curl-label">Example Request (curl)</span>
+                <button type="button" class="terminal-copy" id="exp-copy-curl">Copy</button>
+              </div>
+              <div class="code-card-body">
+                <pre id="exp-curl-code"></pre>
+              </div>
+            </div>
+
+            <div class="code-card">
+              <div class="code-card-head">
+                <span id="exp-res-label">Standard Response Envelope</span>
+                <span class="status-tag" id="exp-res-status">201 Created</span>
+              </div>
+              <div class="code-card-body">
+                <pre id="exp-res-code"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: O(1) Redis Cache Epoch Simulator -->
+    <section class="section" id="caching">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">03 · Versioned Response Caching</span>
+          <h2 class="section-title">Instant O(1) invalidation with <em>zero</em> key scans</h2>
+          <p class="section-lead">
+            Instead of running expensive <code>KEYS</code> or <code>SCAN</code> sweeps when content
+            changes, every category tracks an integer epoch counter. Mutating content simply calls
+            <code>INCR</code> — stranding every stale paginated key until its 10-minute TTL expires.
+          </p>
+        </div>
+
+        <div class="cache-layout reveal">
+          <div class="cache-controls-card">
+            <div class="cache-stats">
+              <div class="cache-stat-box">
+                <span class="cache-stat-label">Cache Epoch</span>
+                <span class="cache-stat-value is-epoch" id="sim-epoch">v1</span>
+              </div>
+              <div class="cache-stat-box">
+                <span class="cache-stat-label">Cache Hits</span>
+                <span class="cache-stat-value" id="sim-hits">0</span>
+              </div>
+              <div class="cache-stat-box">
+                <span class="cache-stat-label">Firestore Reads</span>
+                <span class="cache-stat-value" id="sim-reads">0</span>
+              </div>
+            </div>
+
+            <div class="cache-actions">
+              <button type="button" class="btn btn-pine btn-sm" id="sim-fetch-p1">
+                GET fBLOG (?page=1)
+              </button>
+              <button type="button" class="btn btn-pine btn-sm" id="sim-fetch-p2">
+                GET fBLOG (?page=2&amp;tag=api)
+              </button>
+              <button type="button" class="btn btn-accent btn-sm" id="sim-mutate">
+                POST uBLOG (Publish)
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="sim-reset">
+                Reset
+              </button>
+            </div>
+
+            <p class="cache-explain">
+              Try fetching <code>?page=1</code> twice to watch <code>meta.cached</code> flip from
+              <code>false</code> to <code>true</code>. Then trigger a <code>POST uBLOG</code>
+              publish: Redis runs one atomic <code>INCR</code> on
+              <code>cache:ver:K9mP2xQ7vL4nR8wZ:web_01:BLOG</code>, shifting reads to the next epoch
+              while prior keys fade out naturally.
+            </p>
+          </div>
+
+          <div class="cache-visualizer" aria-live="polite">
+            <div class="redis-keyspace">
+              <div class="redis-section-title">Simulated Redis Keyspace</div>
+              <div id="sim-keyspace"></div>
+            </div>
+            <div class="cache-log" id="sim-log"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Multi-Tenancy, GUID Generator & Security -->
+    <section class="section" id="security">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">04 · Multi-Tenancy &amp; Access Control</span>
+          <h2 class="section-title">Strict isolation from <em>GUID</em> to storage path</h2>
+          <p class="section-lead">
+            Every account receives a cryptographically random 16-character alphanumeric identifier
+            validated at the middleware edge before touching Redis or Firestore.
+          </p>
+        </div>
+
+        <div class="tenant-grid reveal">
+          <div class="guid-card">
+            <h3>Live 16-char Account GUID Playground</h3>
+            <p>
+              Generated client-side using <code>crypto.getRandomValues</code> over
+              <code>[A-Za-z0-9]</code> (matching <code>src/utils/guid.js</code>) — edit to test
+              edge validation against <code>^[A-Za-z0-9]{16}$</code>.
+            </p>
+            <div class="guid-input-row">
+              <input
+                type="text"
+                id="guid-input"
+                class="guid-input"
+                value="K9mP2xQ7vL4nR8wZ"
+                maxlength="24"
+                spellcheck="false"
+                aria-label="Account GUID input"
+              />
+              <button type="button" class="btn btn-primary btn-sm" id="guid-gen-btn">Generate</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="guid-copy-btn">Copy</button>
+            </div>
+            <div id="guid-status" class="guid-status valid">
+              Valid — matches /^[A-Za-z0-9]{16}$/ (header: x-account-guid)
+            </div>
+
+            <div class="namespace-list">
+              <div class="namespace-item">
+                <span>Redis Cache Version Key</span>
+                <code id="ns-redis">cache:ver:K9mP2xQ7vL4nR8wZ:web_abc123:BLOG</code>
+              </div>
+              <div class="namespace-item">
+                <span>Firebase Storage Path</span>
+                <code id="ns-storage">accounts/K9mP2xQ7vL4nR8wZ/websites/web_abc123/uRPAPR/cnt_002/paper.pdf</code>
+              </div>
+              <div class="namespace-item">
+                <span>Redis Account Lookup Key (1h TTL)</span>
+                <code id="ns-lookup">guid:account:K9mP2xQ7vL4nR8wZ</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="guid-card">
+            <h3>Storage Hierarchy &amp; Lifecycle</h3>
+            <p>
+              Binary assets reside in Firebase Cloud Storage while structured metadata, checksums,
+              and revision snapshots live in Firestore.
+            </p>
+            <div class="namespace-list namespace-list--flush">
+              <div class="namespace-item">
+                <span>Bucket Path Template</span>
+                <code>accounts/&lt;accountGuid&gt;/websites/&lt;websiteId&gt;/&lt;category&gt;/&lt;contentId&gt;/&lt;filename&gt;</code>
+              </div>
+              <div class="namespace-item">
+                <span>Media Metadata Array (Firestore)</span>
+                <code>{ mediaId, storagePath, url, mimeType, sizeBytes, checksumSha256 }</code>
+              </div>
+              <div class="namespace-item">
+                <span>Default Deletion (Soft Delete)</span>
+                <code>DELETE /api/v1/content/:cat/:id &rarr; status: "deleted"</code>
+              </div>
+              <div class="namespace-item">
+                <span>Permanent Purge (Hard Delete)</span>
+                <code>DELETE /api/v1/content/:cat/:id?hard=true</code>
+              </div>
+              <div class="namespace-item">
+                <span>Revision Inspection</span>
+                <code>GET /api/v1/content/:cat/:id/versions</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Role & Scope Matrix -->
+        <div class="matrix-card reveal">
+          <div class="matrix-head">
+            <h3>Authentication &amp; Scope Matrix</h3>
+            <span>API keys stored strictly as SHA-256 hashes</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Credential</th>
+                  <th>Header Format</th>
+                  <th>Allowed Operations</th>
+                  <th>Drafts / Tenant Scope</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>JWT Access Token</strong><br />Owner / Editor (15m TTL)</td>
+                  <td><code>Authorization: Bearer &lt;jwt&gt;</code></td>
+                  <td>All <code>/websites</code>, <code>u*</code>, <code>f*</code>, <code>PATCH</code>, <code>DELETE</code>, <code>versions</code></td>
+                  <td>Full <code>accountGuid</code> including <code>draft</code> &amp; <code>archived</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Write API Key</strong><br /><code>cms_write_*</code></td>
+                  <td><code>x-api-key</code> + <code>x-account-guid</code></td>
+                  <td><code>u*</code>, <code>f*</code>, <code>PATCH</code>, <code>DELETE</code>, <code>versions</code></td>
+                  <td>Strictly bound to one <code>websiteId</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Read API Key</strong><br /><code>cms_read_*</code></td>
+                  <td><code>x-api-key</code> + <code>x-account-guid</code></td>
+                  <td><code>GET /api/v1/content/f*</code> only</td>
+                  <td>Bound <code>websiteId</code> · <code>status === "published"</code> only</td>
+                </tr>
+                <tr>
+                  <td><strong>Refresh Token</strong><br />Opaque (14d TTL in Redis)</td>
+                  <td><code>POST /api/v1/auth/refresh</code></td>
+                  <td>Rotate access token · instant revoke on <code>/logout</code></td>
+                  <td>Stored under <code>auth:refresh:&lt;tokenHash&gt;</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rate Limit Cards -->
+        <div class="rate-row reveal">
+          <div class="rate-card">
+            <div class="rate-card-head">
+              <span class="rate-card-route">/api/v1/auth/*</span>
+              <span class="rate-card-limit">15 / min</span>
+            </div>
+            <p>Per-IP brute-force protection on register, login, refresh, and logout routes.</p>
+          </div>
+          <div class="rate-card">
+            <div class="rate-card-head">
+              <span class="rate-card-route">u* · PATCH · DELETE</span>
+              <span class="rate-card-limit">60 / min</span>
+            </div>
+            <p>Per-account and IP mutation ceiling with standard <code>X-RateLimit-*</code> headers.</p>
+          </div>
+          <div class="rate-card">
+            <div class="rate-card-head">
+              <span class="rate-card-route">f* · versions</span>
+              <span class="rate-card-limit">600 / min</span>
+            </div>
+            <p>High-throughput read budget served from Redis cache with <code>Retry-After</code> fallback.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Quick Start -->
+    <section class="section" id="quickstart">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-eyebrow">05 · Quick Start</span>
+          <h2 class="section-title">Up and running in <em>three steps</em></h2>
+          <p class="section-lead">
+            Configure Redis and Firebase Admin credentials from <code>.env.example</code>, boot the
+            Express server on port <code>4000</code>, and register your first connected website.
+          </p>
+        </div>
+
+        <div class="quickstart-grid reveal">
+          <article class="step-card">
+            <span class="step-num">Step 01</span>
+            <h3>Install &amp; configure</h3>
+            <p>
+              Install dependencies with Node &ge; 20, copy <code>.env.example</code>, and fill in
+              <code>JWT_ACCESS_SECRET</code>, <code>REDIS_URL</code>, and Firebase Admin keys.
+            </p>
+            <div class="step-code">
+              <div class="step-code-head">
+                <span class="step-code-label">shell</span>
+                <button type="button" class="terminal-copy" data-copy-target="qs-code-1">Copy</button>
+              </div>
+              <code id="qs-code-1">npm install
+cp .env.example .env
+npm run dev</code>
+            </div>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">Step 02</span>
+            <h3>Create account &amp; GUID</h3>
+            <p>
+              Register an owner account to receive a unique 16-character <code>accountGuid</code>,
+              JWT access token, and Redis-backed refresh token.
+            </p>
+            <div class="step-code">
+              <div class="step-code-head">
+                <span class="step-code-label">POST /auth/register</span>
+                <button type="button" class="terminal-copy" data-copy-target="qs-code-2">Copy</button>
+              </div>
+              <code id="qs-code-2">curl -X POST localhost:4000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"dev@acme.io",
+       "password":"strongpassword",
+       "displayName":"Acme"}'</code>
+            </div>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">Step 03</span>
+            <h3>Register site &amp; get keys</h3>
+            <p>
+              Bind a website domain and CORS allowlist to receive scoped
+              <code>cms_read_*</code> and <code>cms_write_*</code> API keys instantly.
+            </p>
+            <div class="step-code">
+              <div class="step-code-head">
+                <span class="step-code-label">POST /websites</span>
+                <button type="button" class="terminal-copy" data-copy-target="qs-code-3">Copy</button>
+              </div>
+              <code id="qs-code-3">curl -X POST localhost:4000/api/v1/websites \
+  -H "Authorization: Bearer $JWT" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Docs",
+       "domains":["docs.acme.io"]}'</code>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA Band -->
+    <section class="cta-band">
+      <div class="container">
+        <div class="cta-card reveal">
+          <div>
+            <h2 class="cta-title">Ready to decouple content from <em>deployments?</em></h2>
+            <p>
+              Review the complete system design in <code>ARCHITECTURE.md</code> or inspect the live
+              Express health endpoint served directly by this instance.
+            </p>
+          </div>
+          <div class="cta-actions">
+            <a href="#endpoints" class="btn btn-accent">Browse All Endpoints</a>
+            <a href="/api/v1/health" class="btn btn-ghost-dark">Check /api/v1/health</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>CMS</span>
+        <span class="brand-sub">Multi-Website BaaS</span>
+      </div>
+
+      <ul class="footer-links">
+        <li><a href="#architecture">Architecture</a></li>
+        <li><a href="#endpoints">API Explorer</a></li>
+        <li><a href="#caching">Redis Cache</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="/api/v1/health">Health</a></li>
+      </ul>
+
+      <p class="footer-meta">cms-baas · v0.1.0 · Express / Redis / Firebase</p>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
